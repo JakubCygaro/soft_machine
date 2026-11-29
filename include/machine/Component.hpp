@@ -29,6 +29,10 @@ public:
         std::string_view,
         const Connection*,
         std::any conn_msg);
+    virtual void on_incoming_connection_dropped(
+        std::string_view);
+    virtual void on_outcoming_connection_dropped(
+        std::string_view);
     ;
 };
 

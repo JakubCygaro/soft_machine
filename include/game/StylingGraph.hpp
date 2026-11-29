@@ -2,6 +2,7 @@
 #include "components/GameGraphElements.hpp"
 #include "game/StylingContext.hpp"
 #include "machine/MachineGraph.hpp"
+#include <exception>
 #include <game/Styling.hpp>
 #include <memory>
 #include <queue>
@@ -64,7 +65,8 @@ protected:
     virtual void on_create_component(elem_id_t, comp_t*) override;
     virtual void on_removing_element(
         const std::string& name,
-        const elem_id_t& id) override;
+        const elem_id_t& id,
+        std::optional<const std::exception*>) override;
 
 private:
     auto style_notify_for(const elem_id_t&) -> void;

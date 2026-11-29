@@ -64,7 +64,8 @@ auto StylingGraph::notify_incident_of_component(const elem_id_t& id) -> void
 }
 void StylingGraph::on_removing_element(
     const std::string& name,
-    const elem_id_t& id)
+    const elem_id_t& id,
+    std::optional<const std::exception*>)
 {
     (void)name;
     m_styles.erase(id);

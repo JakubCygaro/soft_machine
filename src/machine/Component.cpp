@@ -23,5 +23,9 @@ std::any Component::on_outcoming_connection(
 {
     return nullptr;
 }
+void Component::on_incoming_connection_dropped(
+    std::string_view) { }
+void Component::on_outcoming_connection_dropped(
+    std::string_view) { }
 
 }

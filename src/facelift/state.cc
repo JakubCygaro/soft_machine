@@ -1,4 +1,5 @@
 #include "facelift/State.hpp"
+#include "common/Ray.hpp"
 #include "components/GameGraphElements.hpp"
 #include "facelift/GatherComponents.hpp"
 #include "game/Drawable.hpp"
@@ -9,6 +10,7 @@
 #include "imgui_impl_raylib.h"
 #include "rlImGui.h"
 #include "s7.h"
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
@@ -21,6 +23,7 @@
 #include <variant>
 #include <vector>
 namespace chrono = std::chrono;
+using namespace std::chrono_literals;
 
 namespace facelift {
 namespace fs = std::filesystem;
@@ -92,6 +95,7 @@ void graph_control_draw()
         }
         if (paused && ImGui::Button("Step Poll")) {
             fl_state.graph_scene->step_poll();
+            fl_state.stepped = true;
         }
         // ImGui::NewLine();
         if (ImGui::InputScalar("Poll Rate", ImGuiDataType_S64, &ms, &step, &step_fast)) {
@@ -278,6 +282,15 @@ void update()
     if (::IsKeyDown(::KEY_LEFT_CONTROL) && ::IsKeyPressed(::KEY_G)) {
         toggle(fl_state.show_graph_control);
     }
+    if (::IsKeyDown(::KEY_LEFT_CONTROL) && ::IsKeyPressed(::KEY_P)) {
+        fl_state.graph_scene->set_pause(
+            !fl_state.graph_scene->is_paused());
+    }
+    if (fl_state.graph_scene->is_paused()
+        && ::IsKeyDown(::KEY_LEFT_CONTROL) && ::IsKeyPressed(::KEY_SPACE)) {
+        fl_state.graph_scene->step_poll();
+        fl_state.stepped = true;
+    }
     if (::IsKeyDown(::KEY_LEFT_CONTROL) && ::IsKeyPressed(::KEY_E)) {
         toggle(fl_state.is_element_list_open);
     }
@@ -447,6 +460,8 @@ void tooltip_draw()
 
 void draw()
 {
+    static chrono::steady_clock::time_point stepped_time
+        = chrono::steady_clock::now();
     // ::rlImGuiBegin();
     const auto& io = ImGui::GetIO();
     fl_state.graph_scene->set_focus(
@@ -499,9 +514,50 @@ void draw()
         element_list_draw();
     if (fl_state.file_dialog_state != FaceliftState::FileDialogState::NilState)
         fl_state.filed.draw();
-
     if (!fl_state.tooltip_text.empty()) {
         tooltip_draw();
+    }
+    if (fl_state.graph_scene->is_paused()) {
+        ::DrawTextEx(
+            ::GetFontDefault(),
+            "Paused",
+            ::Vector2Zero(),
+            24,
+            1,
+            ::RED);
+    }
+    if (fl_state.stepped || stepped_time > chrono::steady_clock::now()) {
+        const auto total = 500ms;
+        if (fl_state.stepped) {
+            fl_state.stepped = false;
+            stepped_time = chrono::steady_clock::now() + total;
+        }
+        float alpha = 1.0;
+        // float alpha = static_cast<float>(
+        //             (stepped_time - chrono::steady_clock::now()).count())
+        //     / static_cast<float>(total.count());
+        const static auto m = ::MeasureTextEx(
+            ::GetFontDefault(),
+            "Stepped",
+            24,
+            1);
+        const static auto p = common::ray::text_centered_at(
+            ::Vector2Add(
+                ::Vector2Scale(
+                    { .x = fl_state.graph_scene->bounds.width,
+                        .y = fl_state.graph_scene->bounds.height },
+                    0.5f),
+                { fl_state.graph_scene->bounds.x, fl_state.graph_scene->bounds.y }),
+            m);
+        ::DrawRectangleRec(
+            { p.x, p.y, m.x, m.y },
+            { 255, 255, 255, static_cast<unsigned char>(255.0f * alpha) });
+        ::DrawTextEx(::GetFontDefault(),
+            "Stepped",
+            p,
+            24,
+            1,
+            { 0, 0, 0, static_cast<unsigned char>(255.0f * alpha) });
     }
     ImGui::Render();
     ::ImGui_ImplRaylib_RenderDrawData(ImGui::GetDrawData());

@@ -1,7 +1,6 @@
 #pragma once
 #include "components/AutoMoveD.hpp"
 #include "components/GameGraphElements.hpp"
-#include "facelift/Fl.hpp"
 #include "machine/Actor.hpp"
 #include "machine/MachineContext.hpp"
 #include <raylib.h>
@@ -29,9 +28,6 @@ public:
     Button(
         std::string name,
         std::any&& msg_value);
-    // Button(
-    //     fl::string_param_t name,
-    //     fl::string_param_t msg_value);
     Button(const Button&) = delete;
     Button& operator=(const Button&) = delete;
     Button(Button&& o);

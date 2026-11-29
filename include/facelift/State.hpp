@@ -39,6 +39,7 @@ struct FaceliftState {
     bool show_dump = false;
     bool show_lisp_errors = false;
     bool show_graph_control = true;
+    bool stepped = false;
     std::optional<std::string> graph_dump;
     enum class FileDialogState {
         NilState,

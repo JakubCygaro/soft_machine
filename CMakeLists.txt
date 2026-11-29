@@ -56,6 +56,7 @@ add_library(sf_commons STATIC
     ${CMAKE_SOURCE_DIR}/src/machine/Component.cpp
     ${CMAKE_SOURCE_DIR}/src/machine/Connection.cpp
     ${CMAKE_SOURCE_DIR}/src/machine/MachineContext.cpp
+    ${CMAKE_SOURCE_DIR}/src/machine/MachineErrors.cc
     ${CMAKE_SOURCE_DIR}/src/game/scene.cc
     ${CMAKE_SOURCE_DIR}/src/game/xml.cc
     ${CMAKE_SOURCE_DIR}/src/game/styling.cc
@@ -73,6 +74,7 @@ add_library(sf_commons STATIC
     ${CMAKE_SOURCE_DIR}/src/components/Display.cc
     ${CMAKE_SOURCE_DIR}/src/components/Repeater.cc
     ${CMAKE_SOURCE_DIR}/src/components/Clock.cc
+    ${CMAKE_SOURCE_DIR}/src/components/LogicGate.cc
     ${CMAKE_SOURCE_DIR}/src/components/editable.cc
     ${CMAKE_SOURCE_DIR}/src/components/game_graph_elements.cc
     ${CMAKE_SOURCE_DIR}/src/common/ray.cc

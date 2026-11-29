@@ -2,6 +2,7 @@
 #include "Pollable.hpp"
 #include "machine/Actor.hpp"
 #include "machine/Connection.hpp"
+#include "machine/MachineErrors.hpp"
 #include "machine/Message.hpp"
 #include "machine/Preamble.hpp"
 #include "machine/Scheduler.hpp"
@@ -221,12 +222,20 @@ public:
         m_named_elements[name] = id;
         register_actor(id, conn.get());
         on_create_connection(id, conn.get());
-        auto [d1, c1] = conn->on_connecting_to_start();
-        c1(
-            from_ptr->on_outcoming_connection(name, conn.get(), d1));
-        auto [d2, c2] = conn->on_connecting_to_end();
-        c2(
-            to_ptr->on_incoming_connection(name, conn.get(), d2));
+        try {
+            auto [d1, c1] = conn->on_connecting_to_start();
+            c1(
+                from_ptr->on_outcoming_connection(name, conn.get(), d1));
+            auto [d2, c2] = conn->on_connecting_to_end();
+            c2(
+                to_ptr->on_incoming_connection(name, conn.get(), d2));
+        } catch (const machine::errs::connection_rejected& cre) {
+            on_removing_element(name, id, &cre);
+            remove_connection(id);
+            throw;
+        } catch (...) {
+            throw;
+        }
         return conn.get();
     }
 
@@ -265,7 +274,15 @@ private:
     inline void remove_connection(
         elem_id_t id, bool skip_incident = false)
     {
-        auto* conn = m_conns_by_id[id];
+        Conn* conn = m_conns_by_id[id];
+        if (const auto& s = conn->get_start()->get_name(); exists(s)) {
+            m_comps_by_id[name_to_id(s)]
+                ->on_outcoming_connection_dropped(s);
+        }
+        if (const auto& e = conn->get_end()->get_name(); exists(e)) {
+            m_comps_by_id[name_to_id(e)]
+                ->on_incoming_connection_dropped(e);
+        }
         if (!skip_incident) {
             if (auto ai = get_incident_to(
                     conn->get_start()
@@ -332,7 +349,8 @@ protected:
     // called when an element is to be removed but before any actual removal has occured
     inline virtual void on_removing_element(
         const std::string& name,
-        const elem_id_t& id)
+        const elem_id_t& id,
+        std::optional<const std::exception*>)
     {
         (void)name;
         (void)id;
@@ -360,7 +378,7 @@ public:
         if (!exists(name))
             return;
         auto id = name_to_id(name);
-        on_removing_element(name, id);
+        on_removing_element(name, id, std::nullopt);
         if (m_procs.contains(id))
             m_procs.erase(id);
 

@@ -1,14 +1,14 @@
-- editor: paused overlay indicator or something that tells the user that the graph is paused
+- components: LogicGate, OneWay (conn), LogicCable (conn), Switch (for logic)
+- add logic gates that treat integer messages as either ON (non-zero) and OFF (zero)
+- expand CPU instruction set and maybe rework the way its implemented (dynamic casts)
 - immediate mode drawing of components:
+- change all drawing code to be dependent upon style
 ```cpp
 draw::BeginBody(m_bounds);
 // various draw calls
 draw::EndBody();
 ```
-- change drawing code to be dependent upon style
 - fix a bug with CPU changing size
-- expand CPU instruction set and maybe rework the way its implemented (dynamic casts)
-- add logic gates that treat integer messages as either ON (non-zero) and OFF (zero)
 - some sort of testing framework?
 - class AgentGraph type? an Agent would be a user controlled (via lisp) element of the graph
  that is not seen by other components and scheduled differently from them. It could interact
@@ -54,3 +54,5 @@ response_t CPU::handle_dyn_call(const std::string_view method,
 ; userspace agent LISP.
 (!! set!-pc 0)
 ```
+- text editor, borrowed from bootleg, with internal patch table (or whatever the name is)
+ so that UNDO is possible
