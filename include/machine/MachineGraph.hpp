@@ -223,12 +223,12 @@ public:
         register_actor(id, conn.get());
         on_create_connection(id, conn.get());
         try {
-            auto [d1, c1] = conn->on_connecting_to_start();
-            c1(
-                from_ptr->on_outcoming_connection(name, conn.get(), d1));
-            auto [d2, c2] = conn->on_connecting_to_end();
-            c2(
-                to_ptr->on_incoming_connection(name, conn.get(), d2));
+            auto [data1, callbck1] = conn->on_connecting_to_start();
+            callbck1(
+                from_ptr->on_outcoming_connection(name, conn.get(), std::move(data1)));
+            auto [data2, callbck2] = conn->on_connecting_to_end();
+            callbck2(
+                to_ptr->on_incoming_connection(name, conn.get(), std::move(data2)));
         } catch (const machine::errs::connection_rejected& cre) {
             on_removing_element(name, id, &cre);
             remove_connection(id);

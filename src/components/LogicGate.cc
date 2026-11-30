@@ -42,27 +42,27 @@ std::any LogicGate::on_incoming_connection(
     const machine::Connection*,
     std::any msg)
 {
-    logic::ConnectAs connect_as;
-    if (msg.type() == typeid(logic::ConnectAs))
+    using enum logic::ConnectAs;
+    logic::ConnectAs connect_as { A };
+    if (msg.type() == typeid(logic::ConnectAs)) {
         connect_as = std::any_cast<logic::ConnectAs>(connect_as);
-    else if (a.empty())
-        connect_as = logic::ConnectAs::A;
-    else if (b.empty())
-        connect_as = logic::ConnectAs::B;
-    else
+    }
+    std::string* to_connect = nullptr;
+    switch (connect_as) {
+    case logic::ConnectAs::A:
+        to_connect = &a;
+        if (a.empty())
+            break;
+        [[fallthrough]];
+    case logic::ConnectAs::B:
+        to_connect = &b;
+        break;
+    }
+    if (!to_connect->empty())
         throw machine::errs::connection_rejected(
             get_name(),
             std::format("All logic gate inputs (a & b) taken"));
-    switch (connect_as) {
-    case logic::ConnectAs::A:
-        std::println("a = ", n);
-        a = std::string(n);
-        break;
-    case logic::ConnectAs::B:
-        std::println("b = ", n);
-        b = std::string(n);
-        break;
-    }
+    *to_connect = std::string(n);
     return nullptr;
 }
 std::any LogicGate::on_outcoming_connection(
@@ -83,7 +83,7 @@ void LogicGate::on_incoming_connection_dropped(std::string_view n)
     if (n == a)
         a.clear();
     if (n == b)
-        a.clear();
+        b.clear();
 }
 void LogicGate::on_outcoming_connection_dropped(std::string_view n)
 {
