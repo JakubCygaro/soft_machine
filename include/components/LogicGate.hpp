@@ -16,6 +16,7 @@ public:
 private:
     GateType m_type;
     std::string a { }, b { }, q { };
+    bool a_set { }, b_set { }, q_set { };
 
 public:
     LogicGate(std::string, GateType);
@@ -44,12 +45,18 @@ public:
     virtual machine::actor::Actor<void> poll(machine::Mctx) override;
 
     virtual std::unique_ptr<game::Editor> get_editor_object() override;
-
-    // virtual void set_size(const ::Vector2&) override;
+    void set_gate_type(GateType);
+    const GateType& get_gate_type() const;
+    const std::string_view get_a() const;
+    const std::string_view get_b() const;
+    const std::string_view get_q() const;
 
     virtual const char*
     marshall_to_xml_name() const noexcept override;
     virtual void
     marshall_to_xml(pugi::xml_node&) const noexcept override;
+
+private:
+    machine::actor::Actor<void> process(machine::Mctx);
 };
 }

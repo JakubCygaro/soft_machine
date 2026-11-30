@@ -5,6 +5,7 @@
 #include "components/Cpu.hpp"
 #include "components/Display.hpp"
 #include "components/GameGraphElements.hpp"
+#include "components/LogicGate.hpp"
 #include "components/Memory.hpp"
 #include "components/Passthrough.hpp"
 #include "components/Repeater.hpp"
@@ -150,7 +151,30 @@ struct build<components::CPU> {
         return { p };
     }
 };
-
+template <>
+struct build<components::LogicGate> {
+    Result<err_t, components::LogicGate*>
+    operator()(graph_t& mg, pugi::xml_node& n) const noexcept
+    {
+        struct logic_node {
+            struct attrs {
+                std::string name;
+                components::LogicGate::GateType ltype;
+            };
+            game::xml::Attribute<attrs> attrs;
+        };
+        logic_node lgate;
+        if (auto unm = game::xml::unmarshall_node<logic_node>(n); unm.iserr()) {
+            return { unm.unwrap_err() };
+        } else {
+            lgate = unm.unwrap();
+        }
+        auto p = mg.create_component<components::LogicGate>(
+            lgate.attrs->name,
+            lgate.attrs->ltype);
+        return Result<err_t, components::LogicGate*>::ok(p);
+    }
+};
 template <>
 struct build<components::Memory> {
     struct mem_node {
@@ -327,7 +351,7 @@ concept Buildable = requires() {
 // compares the name of parameter xml_node (lowercase) with classes
 // defined in that namespace. If the name matches and a coresponding
 // build<components::X> specialization exists then uses it to build
-// that component form the xml_node.
+// that component from the xml_node.
 //
 // For example:
 // components::CPU will match for a node named "cpu"
