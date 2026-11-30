@@ -25,13 +25,13 @@ MachineContext::SendRecv MachineContext::send_recv(std::string recipent, message
 {
     return SendRecv(this->m_sched, this->m_id_of_this, recipent, std::move(msg));
 }
-std::optional<message_t> MachineContext::try_recv()
+std::optional<std::pair<std::string, message_t>> MachineContext::try_recv()
 {
     return this->m_sched->try_recv(m_id_of_this);
 }
 
 MachineContext::Broadcast MachineContext::broadcast(
-     message_t&&msg, std::optional<std::vector<std::string>> rcv)
+    message_t&& msg, std::optional<std::vector<std::string>> rcv)
 {
     return Broadcast(m_sched, m_id_of_this, rcv, std::move(msg));
 }

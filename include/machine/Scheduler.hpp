@@ -32,7 +32,7 @@ public:
     virtual void recv(
         const std::uint32_t& self,
         recv_callback_t) = 0;
-    virtual std::optional<message_t> try_recv(
+    virtual std::optional<std::pair<std::string, message_t>> try_recv(
         const std::uint32_t& self) = 0;
 };
 }

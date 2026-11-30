@@ -3,6 +3,9 @@
 #include "common/reflect/Enum.hpp"
 #include "components/LogicGateUtils.hpp"
 #include "machine/MachineErrors.hpp"
+#include <iostream>
+#include <ostream>
+#include <print>
 #include <raylib.h>
 namespace components {
 LogicGate::LogicGate(std::string name, GateType type)
@@ -52,10 +55,12 @@ std::any LogicGate::on_incoming_connection(
             std::format("All logic gate inputs (a & b) taken"));
     switch (connect_as) {
     case logic::ConnectAs::A:
-        a = n;
+        std::println("a = ", n);
+        a = std::string(n);
         break;
     case logic::ConnectAs::B:
-        b = n;
+        std::println("b = ", n);
+        b = std::string(n);
         break;
     }
     return nullptr;
@@ -109,14 +114,23 @@ const std::string_view LogicGate::get_q() const
 machine::actor::Actor<void> LogicGate::poll(machine::Mctx mctx)
 {
     while (1) {
+        // const auto sm = mctx.recv();
         const auto [s, m] = co_await mctx.recv();
+        // auto& [s, m] = (*sm);
         const auto val = logic::is_high(m);
+        std::println("[ {} {} ]", s, val);
         if (s == a)
             a_set = val;
         if (s == b && m_type != GateType::Not)
             b_set = val;
+        // if (sm) {
+        // } else {
+        //
+        // }
+        std::println("[ A: {} B: {} ]", a, b);
+        std::println("[ A: {} B: {} ]", a_set, b_set);
+        std::flush(std::cout);
         co_await process(mctx);
-        co_await mctx.pause();
     }
 }
 machine::actor::Actor<void>
@@ -146,6 +160,7 @@ LogicGate::process(machine::Mctx mctx)
         q_set = !(a_set);
     } break;
     }
+    std::println("q_set: {}", q_set);
     co_await mctx.send(q, q_set);
 }
 

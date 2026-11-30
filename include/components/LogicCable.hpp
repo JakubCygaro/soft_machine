@@ -5,8 +5,8 @@
 namespace components {
 class LogicCable : public components::OConnection {
 private:
-    ::Color m_color { ::BLACK };
     logic::ConnectAs m_connass { };
+    bool m_set { false };
 
 public:
     LogicCable(
@@ -25,10 +25,12 @@ public:
     virtual machine::actor::Actor<void> poll(machine::Mctx ctx) override;
 
     virtual bool check_point_collision(const ::Vector2& point) const override;
+    virtual std::pair<std::any, std::function<void(std::any)>>
+    on_connecting_to_end() override;
 
     virtual const char*
     marshall_to_xml_name() const noexcept override;
-    // virtual void
-    // marshall_to_xml(pugi::xml_node&) const noexcept override;
+    virtual void
+    marshall_to_xml(pugi::xml_node&) const noexcept override;
 };
 }

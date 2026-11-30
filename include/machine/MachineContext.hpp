@@ -269,7 +269,7 @@ public:
         }
     };
     SendRecv send_recv(std::string recipent, message_t&& msg);
-    std::optional<message_t> try_recv();
+    std::optional<std::pair<std::string, message_t>> try_recv();
 
     struct Broadcast {
         friend class MachineContext;

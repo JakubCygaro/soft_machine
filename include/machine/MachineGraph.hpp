@@ -692,13 +692,13 @@ public:
     {
         m_procs[self]->awaiting_msg = c;
     }
-    inline virtual std::optional<std::any> try_recv(
+    inline virtual std::optional<std::pair<std::string, message_t>> try_recv(
         const std::uint32_t& self)
     {
         auto& proc = m_procs[self];
-        std::optional<std::any> msg;
-        auto capture_msg = [&](std::string, message_t&& m) {
-            msg = m;
+        std::optional<std::pair<std::string, message_t>> msg;
+        auto capture_msg = [&](std::string s, message_t&& m) {
+            msg = { s, m };
         };
         proc->awaiting_msg = capture_msg;
         do_recv(self, proc);

@@ -106,7 +106,8 @@ Result<std::runtime_error, T> unmarshall_attributes(const pugi::xml_node& n)
                       std::meta::nonstatic_data_members_of(info, ctx)))
     {
         // constexpr auto actual_mem_ty = std::meta::type_of(member);
-        constexpr auto is_optional = std::meta::has_template_arguments(std::meta::type_of(member))
+        constexpr auto is_optional
+            = std::meta::has_template_arguments(std::meta::type_of(member))
             && std::meta::template_of(std::meta::type_of(member)) == ^^std::optional;
         using member_type = typename strip_optional<typename[:type_of(member):]>::type;
         constexpr std::string_view member_ident = std::meta::identifier_of(member);
@@ -241,26 +242,27 @@ Result<std::runtime_error, T> unmarshall_node(pugi::xml_node& n)
     template for (constexpr auto member : std::define_static_array(
                       std::meta::nonstatic_data_members_of(info, ctx)))
     {
+        using namespace std::meta;
+        constexpr auto member_type = dealias(std::meta::type_of(
+            std::meta::dealias(member)));
         constexpr auto is_optional = std::is_assignable_v<
-            typename[:type_of(member):], std::nullopt_t>;
-        constexpr auto member_type = std::meta::type_of(
-            std::meta::dealias(member));
+            typename[:member_type:], std::nullopt_t>;
         using stripped_member_type =
-            typename strip_optional<typename[:type_of(member):]>::type;
+            typename strip_optional<typename[:member_type:]>::type;
         constexpr std::string_view member_ident = std::meta::identifier_of(member);
         if constexpr (std::meta::has_template_arguments(member_type)
             && (std::meta::template_of(member_type) == ^^Attribute)) {
             constexpr auto arg0 = std::meta::template_arguments_of(member_type)[0];
-            using arg0_t = typename[:arg0:];
-            if (auto unm = unmarshall_attributes<arg0_t>(n); unm.iserr()) {
+            // using arg0_t = typename[:dealias(arg0):];
+            if (auto unm = unmarshall_attributes<typename [:arg0:]>(n); unm.iserr()) {
                 return { unm.unwrap_err() };
             } else {
-                ret.[:member:] = unm.unwrap();
+                ret.[:dealias(member):] = unm.unwrap();
             }
         } else if constexpr (ParsableFromXml<T, pugi::xml_text>) {
             continue;
         } else if constexpr (member_ident == "text") {
-            ret.[:member:] = n.text().get();
+            ret.[:dealias(member):] = n.text().get();
         } else {
             auto ch = n.find_child([=](auto child) {
                 return child.name() == member_ident;
@@ -276,10 +278,10 @@ Result<std::runtime_error, T> unmarshall_node(pugi::xml_node& n)
                 };
             } else if (auto unm = unmarshall_node<stripped_member_type>(ch);
                 unm.isok()) {
-                ret.[:member:] = std::move(unm.unwrap());
+                ret.[:dealias(member):] = std::move(unm.unwrap());
             } else {
                 if constexpr (is_optional) {
-                    ret.[:member:] = std::nullopt;
+                    ret.[:dealias(member):] = std::nullopt;
                 } else {
                     return { unm.unwrap_err() };
                 }

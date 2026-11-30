@@ -1,5 +1,55 @@
 <graph>
-    <logicgate name="LGATE0" ltype="And">
-
+    <logicgate name="LGATE0" ltype="And" >
+        <style>
+            <abs-pos x="0" y="0"/>
+            <size width="200" height="200"/>
+        </style>
     </logicgate>
+    <button name="ABUT">
+        <style>
+            <rel-pos
+                rel="LGATE0"
+                side="Left"
+                distance="200"
+                />
+            <abs-pos x="0" y="-250"/>
+            <size width="200" height="200"/>
+        </style>
+        <value kind="number">1</value>
+    </button>
+    <button name="BBUT">
+        <style>
+            <rel-pos
+                rel="LGATE0"
+                side="Left"
+                distance="200"
+                />
+            <abs-pos x="0" y="250"/>
+            <size width="200" height="200"/>
+        </style>
+        <value kind="number">1</value>
+    </button>
+    <display name="QDISP">
+        <style>
+            <rel-pos
+                rel="LGATE0"
+                side="Right"
+                distance="200"
+                />
+            <size width="200" height="200"/>
+            <font size="24"></font>
+        </style>
+    </display>
+    <logiccable name="ABUT-LGATE0" as="A">
+        <from name="ABUT" at="R"/>
+        <to name="LGATE0" at="TL"/>
+    </logiccable>
+    <logiccable name="BBUT-LGATE0" as="B">
+        <from name="BBUT" at="R"/>
+        <to name="LGATE0" at="BL"/>
+    </logiccable>
+    <logiccable name="LGATE0-QDISP">
+        <from name="LGATE0" at="R"/>
+        <to name="QDISP" at="L"/>
+    </logiccable>
 </graph>

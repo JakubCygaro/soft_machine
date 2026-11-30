@@ -5,7 +5,9 @@
 #include "components/Cpu.hpp"
 #include "components/Display.hpp"
 #include "components/GameGraphElements.hpp"
+#include "components/LogicCable.hpp"
 #include "components/LogicGate.hpp"
+#include "components/LogicGateUtils.hpp"
 #include "components/Memory.hpp"
 #include "components/Passthrough.hpp"
 #include "components/Repeater.hpp"
@@ -107,6 +109,47 @@ struct build<components::Passthrough> {
         p->set_line_type(
             passth.attrs->ltype.value_or(components::LineType::Straight));
         return Result<err_t, components::Passthrough*>::ok(p);
+    }
+};
+template <>
+struct build<components::LogicCable> {
+    Result<err_t, components::LogicCable*>
+    operator()(graph_t& mg, pugi::xml_node& n) const noexcept
+    {
+        struct attach_attrs0 {
+            std::string name;
+            components::AttachPt at;
+        };
+        struct lcable_node {
+            struct from_node {
+                game::xml::Attribute<attach_attrs0> attrs;
+            } from;
+            struct to_node {
+                game::xml::Attribute<attach_attrs0> attrs;
+            } to;
+            struct attrs {
+                std::string name;
+                std::optional<components::logic::ConnectAs> as;
+                // std::optional<components::LineType> ltype;
+            };
+            game::xml::Attribute<attrs> attrs;
+        };
+        lcable_node lcable;
+        if (auto unm = game::xml::unmarshall_node<lcable_node>(n); unm.iserr()) {
+            return { unm.unwrap_err() };
+        } else {
+            lcable = *unm;
+        }
+        auto p = mg.create_connection<components::LogicCable>(
+            lcable.attrs->name,
+            lcable.from.attrs->name,
+            lcable.to.attrs->name,
+            lcable.attrs->as.value_or(components::logic::ConnectAs { }));
+        p->set_from_attp(lcable.from.attrs->at);
+        p->set_to_attp(lcable.to.attrs->at);
+        // p->set_line_type(
+        //     passth.attrs->ltype.value_or(components::LineType::Straight));
+        return Result<err_t, components::LogicCable*>::ok(p);
     }
 };
 
