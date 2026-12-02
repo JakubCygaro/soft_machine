@@ -1,11 +1,10 @@
 #pragma once
 #include "game/walkers/Scheduler.hpp"
 #include "game/walkers/WalkerGraph.hpp"
-#include "machine/MachineContext.hpp"
 #include <any>
 #include <vector>
 namespace game::walkers {
-class WalkerGraphContext : public machine::MachineContext {
+class WalkerGraphContext {
 private:
     shed::Scheduler* m_w_shed { nullptr };
     friend class WalkerGraph;
