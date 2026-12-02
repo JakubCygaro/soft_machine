@@ -8,6 +8,14 @@ MachineContext::MachineContext(std::uint32_t id_of_this, shed::Scheduler* s)
     , m_sched { s }
 {
 }
+const std::uint32_t& MachineContext::id_of_this() const
+{
+    return m_id_of_this;
+}
+shed::Scheduler& MachineContext::scheduler()
+{
+    return *m_sched;
+}
 MachineContext::Pause MachineContext::pause() const
 {
     return Pause(this->m_sched, this->m_id_of_this);

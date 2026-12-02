@@ -26,7 +26,11 @@ private:
     std::uint32_t m_id_of_this { };
     shed::Scheduler* m_sched { };
 
+
+protected:
     MachineContext(std::uint32_t id_of_this, shed::Scheduler* s);
+    const std::uint32_t& id_of_this() const;
+    shed::Scheduler& scheduler();
 
 public:
     struct Pause {
