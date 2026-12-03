@@ -87,7 +87,6 @@ add_library(sf_commons STATIC
 )
 target_link_libraries(sf_commons
     PUBLIC cppfeatures
-    # PRIVATE ${rlimgui}
     PUBLIC rlImGui
     PUBLIC imgui
     PUBLIC s7
@@ -120,6 +119,19 @@ target_link_libraries(facelift
     PRIVATE raylib
     PRIVATE pugixml
     PRIVATE sf_commons
+)
+
+add_executable(walker_scm_test EXCLUDE_FROM_ALL
+    ${CMAKE_SOURCE_DIR}/lisp/walker/test.cc
+)
+
+target_include_directories(walker_scm_test
+    PUBLIC ${CMAKE_SOURCE_DIR}/lisp/walker/
+)
+
+target_link_libraries(walker_scm_test
+    PUBLIC s7
+    PUBLIC cppfeatures
 )
 
 target_clangformat_setup(soft_machine)
