@@ -9,6 +9,7 @@
 #include "components/LogicGate.hpp"
 #include "components/LogicGateUtils.hpp"
 #include "components/Memory.hpp"
+#include "components/Oneway.hpp"
 #include "components/Passthrough.hpp"
 #include "components/Repeater.hpp"
 #include "game/Preamble.hpp"
@@ -68,6 +69,16 @@ struct size_attr {
         return { width, height };
     }
 };
+struct attach_attrs {
+    std::string name;
+    components::AttachPt at;
+};
+struct from_node {
+    game::xml::Attribute<attach_attrs> attrs;
+};
+struct to_node {
+    game::xml::Attribute<attach_attrs> attrs;
+};
 
 template <typename T>
 struct build;
@@ -82,12 +93,8 @@ struct build<components::Passthrough> {
             components::AttachPt at;
         };
         struct passth_node {
-            struct from_node {
-                game::xml::Attribute<attach_attrs> attrs;
-            } from;
-            struct to_node {
-                game::xml::Attribute<attach_attrs> attrs;
-            } to;
+            from_node from;
+            to_node to;
             struct attrs {
                 std::string name;
                 std::optional<components::LineType> ltype;
@@ -112,21 +119,44 @@ struct build<components::Passthrough> {
     }
 };
 template <>
+struct build<components::Oneway> {
+    Result<err_t, components::Oneway*>
+    operator()(graph_t& mg, pugi::xml_node& n) const noexcept
+    {
+        struct onew_node {
+            from_node from;
+            to_node to;
+            struct attrs {
+                std::string name;
+                std::optional<components::LineType> ltype;
+            };
+            game::xml::Attribute<attrs> attrs;
+        };
+        onew_node oneway;
+        if (auto unm = game::xml::unmarshall_node<onew_node>(n); unm.iserr()) {
+            return { unm.unwrap_err() };
+        } else {
+            oneway = *unm;
+        }
+        auto p = mg.create_connection<components::Oneway>(
+            oneway.attrs->name,
+            oneway.from.attrs->name,
+            oneway.to.attrs->name);
+        p->set_from_attp(oneway.from.attrs->at);
+        p->set_to_attp(oneway.to.attrs->at);
+        p->set_line_type(
+            oneway.attrs->ltype.value_or(components::LineType::Straight));
+        return Result<err_t, components::Oneway*>::ok(p);
+    }
+};
+template <>
 struct build<components::LogicCable> {
     Result<err_t, components::LogicCable*>
     operator()(graph_t& mg, pugi::xml_node& n) const noexcept
     {
-        struct attach_attrs0 {
-            std::string name;
-            components::AttachPt at;
-        };
         struct lcable_node {
-            struct from_node {
-                game::xml::Attribute<attach_attrs0> attrs;
-            } from;
-            struct to_node {
-                game::xml::Attribute<attach_attrs0> attrs;
-            } to;
+            from_node from;
+            to_node to;
             struct attrs {
                 std::string name;
                 std::optional<components::logic::ConnectAs> as;

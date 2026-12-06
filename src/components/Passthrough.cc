@@ -5,19 +5,10 @@ Passthrough::Passthrough(
     machine::Component* a,
     machine::Component* b,
     std::string in,
-    std::string out)
+    std::string out,
+    bool one_way)
     : components::OConnection(name, a, b, in, out)
-{
-}
-Passthrough::Passthrough(
-    fl::string_param_t name,
-    machine::Component* a,
-    machine::Component* b,
-    fl::string_param_t from,
-    fl::string_param_t to)
-    : components::OConnection(
-          std::string(name.data()), a, b,
-          std::string(from.data()), std::string(to.data()))
+    , m_one_way { one_way }
 {
 }
 Passthrough::Passthrough(Passthrough&& o)
@@ -52,8 +43,10 @@ machine::actor::Actor<void> Passthrough::poll(machine::Mctx ctx)
         m_color = ::RED;
         if (s == in)
             co_await ctx.send(out, std::move(m));
-        else if (s == out)
+        else if (s == out && !m_one_way)
             co_await ctx.send(in, std::move(m));
+        else
+            m_color = ::BLACK;
         co_await ctx.pause();
         m_color = ::BLACK;
     }

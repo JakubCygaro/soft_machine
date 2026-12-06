@@ -1,11 +1,11 @@
 #pragma once
 #include "components/GameGraphElements.hpp"
-#include "facelift/Fl.hpp"
 
 namespace components {
 class Passthrough : public components::OConnection {
 private:
     ::Color m_color { ::BLACK };
+    bool m_one_way;
 
 public:
     Passthrough(
@@ -13,13 +13,8 @@ public:
         machine::Component* a,
         machine::Component* b,
         std::string in,
-        std::string out);
-    Passthrough(
-        fl::string_param_t name,
-        ANNOTATE(fl::ignore) machine::Component* a,
-        ANNOTATE(fl::ignore) machine::Component* b,
-        fl::string_param_t from,
-        fl::string_param_t to);
+        std::string out,
+        bool one_way = false);
     Passthrough(const Passthrough&) = delete;
     Passthrough& operator=(const Passthrough&) = delete;
     Passthrough(Passthrough&& o);

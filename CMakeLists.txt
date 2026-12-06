@@ -64,6 +64,7 @@ add_library(sf_commons STATIC
     ${CMAKE_SOURCE_DIR}/src/game/styling_graph.cc
     ${CMAKE_SOURCE_DIR}/src/game/styling_scheme.cc
     ${CMAKE_SOURCE_DIR}/src/components/Passthrough.cc
+    ${CMAKE_SOURCE_DIR}/src/components/Oneway.cc
     ${CMAKE_SOURCE_DIR}/src/components/Memory.cc
     ${CMAKE_SOURCE_DIR}/src/components/Memory_mem.cc
     ${CMAKE_SOURCE_DIR}/src/components/Cpu.cc

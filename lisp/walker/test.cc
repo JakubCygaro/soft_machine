@@ -16,23 +16,9 @@ void signal_h(int)
     exit(0);
 }
 constexpr const char BODY[] = R"(
-    (let loop ((acc 0))
-        (!! "loop" acc)
-        (loop (+ acc 1))
-        )
-    (display "Chuj")
-    (newline)
-    (display *suspend*)
-    (newline)
-    (suspend)
-    (display *suspend*)
-    (newline)
-    (display "Chuj 2")
-    (newline)
-    (suspend)
-    (!! "dupsko" 1 2 3 4)
-    (display "Did a !! syscall")
-    (newline)
+    (!! "method" 'a 'b 'c)
+    (-> "some-connection")
+    (define conns (??))
     (suspend)
 )";
 
