@@ -169,9 +169,8 @@ LogicGate::process(machine::Mctx mctx)
 std::unique_ptr<game::Editor> LogicGate::get_editor_object()
 {
     namespace reflect = common::reflect;
-    const std::vector<
-        std::pair<
-            std::string_view, GateType>>& names = reflect::get_enum_names<GateType>();
+    const reflect::names_t<GateType>& names
+        = reflect::get_enum_names<GateType>();
     auto comp_edit = OComponent::get_editor_object();
     return game::LambdaEditor::make([=,
                                         this,

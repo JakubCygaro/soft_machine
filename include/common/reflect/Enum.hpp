@@ -24,10 +24,13 @@ namespace {
 }
 #endif
 template <class E>
+using names_t = std::vector<std::pair<std::string_view, E>>;
+
+template <class E>
 #ifndef CLANGD_SKIP
     requires(std::meta::is_enum_type(^^E))
 #endif
-constexpr const std::vector<std::pair<std::string_view, E>>&
+constexpr const names_t<E>&
 get_enum_names()
 #ifndef CLANGD_SKIP
 {
