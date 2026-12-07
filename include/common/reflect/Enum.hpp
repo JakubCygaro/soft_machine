@@ -10,33 +10,52 @@
 namespace common::reflect {
 #ifndef CLANGD_SKIP
 namespace {
-    consteval auto _get_enum_names(std::meta::info enum) -> auto
-    {
-        using namespace std::meta;
-        std::vector<std::pair<std::string, typename[:enum:]>> ret;
-        static auto enumerators = std::define_static_array(enumerators_of(enum));
-        for (auto enumerator : enumerators) {
-            ret.push({ .first = std::define_static_string(identifier_of(enumerator)),
-                .second = [:enumerator:] });
-        }
-        return std::define_static_array(ret);
-    }
+    // consteval auto _get_enum_names(std::meta::info enum) -> auto
+    // {
+    //     using namespace std::meta;
+    //     std::vector<std::pair<std::string, typename[:enum:]>> ret;
+    //     static auto enumerators = std::define_static_array(enumerators_of(enum));
+    //     for (auto enumerator : enumerators) {
+    //         ret.push({ .first = std::define_static_string(identifier_of(enumerator)),
+    //             .second = [:enumerator:] });
+    //     }
+    //     return std::define_static_array(ret);
+    // }
 }
 #endif
 template <class E>
 #ifndef CLANGD_SKIP
     requires(std::meta::is_enum_type(^^E))
 #endif
-constexpr const std::vector<std::pair<std::string, E>>&
+constexpr const std::vector<std::pair<std::string_view, E>>&
 get_enum_names()
 #ifndef CLANGD_SKIP
 {
-    constexpr static std::vector<std::pair<std::string, E>> ret = _get_enum_names(^^E);
+    using ret_t = std::vector<std::pair<std::string_view, E>>;
+    // constexpr static std::vector<std::pair<std::string_view, E>> ret { };
+    const static ret_t ret
+        = [] constexpr -> auto {
+        ret_t ret;
+        using namespace std::meta;
+        constexpr static auto enumerators
+            = std::define_static_array(enumerators_of(^^E));
+        template for (constexpr auto enumerator : enumerators)
+        {
+            constexpr static auto str
+                = std::define_static_string(identifier_of(enumerator));
+            constexpr const E en = [:enumerator:];
+            std::pair<std::string_view, E> pair
+                = { std::string_view { str }, en };
+            ret.push_back(std::move(pair));
+        }
+        return ret;
+    }();
     return ret;
 }
 #else
 {
-    constexpr static std::vector<std::pair<std::string, E>> ret { };
+    using ret_t = std::vector<std::pair<std::string_view, E>>;
+    static const ret_t ret = {};
     return ret;
 }
 #endif

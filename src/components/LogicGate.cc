@@ -169,19 +169,19 @@ LogicGate::process(machine::Mctx mctx)
 std::unique_ptr<game::Editor> LogicGate::get_editor_object()
 {
     namespace reflect = common::reflect;
-    constexpr static const std::vector<
+    const std::vector<
         std::pair<
-            std::string, GateType>>& names = reflect::get_enum_names<GateType>();
+            std::string_view, GateType>>& names = reflect::get_enum_names<GateType>();
     auto comp_edit = OComponent::get_editor_object();
     return game::LambdaEditor::make([=,
                                         this,
                                         comp_edit = std::move(comp_edit)] {
         bool flag = false;
         if (ImGui::BeginCombo("Gate type",
-                reflect::enum_to_string(this->m_type).c_str())) {
+                reflect::enum_to_string(this->m_type).data())) {
             for (const auto& [n, e] : names) {
                 ImGui::PushID((int)e);
-                if (ImGui::Selectable(n.c_str())) {
+                if (ImGui::Selectable(n.data())) {
                     this->m_type = e;
                 }
                 ImGui::PopID();
