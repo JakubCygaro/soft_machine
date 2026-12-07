@@ -2,6 +2,8 @@
 #include "common/Ray.hpp"
 #include "common/reflect/Enum.hpp"
 #include "components/LogicGateUtils.hpp"
+#include "game/Editable.hpp"
+#include "imgui.h"
 #include "machine/MachineErrors.hpp"
 #include <iostream>
 #include <ostream>
@@ -166,7 +168,29 @@ LogicGate::process(machine::Mctx mctx)
 
 std::unique_ptr<game::Editor> LogicGate::get_editor_object()
 {
-    return OComponent::get_editor_object();
+    namespace reflect = common::reflect;
+    constexpr static const std::vector<
+        std::pair<
+            std::string, GateType>>& names = reflect::get_enum_names<GateType>();
+    auto comp_edit = OComponent::get_editor_object();
+    return game::LambdaEditor::make([=,
+                                        this,
+                                        comp_edit = std::move(comp_edit)] {
+        bool flag = false;
+        if (ImGui::BeginCombo("Gate type",
+                reflect::enum_to_string(this->m_type).c_str())) {
+            for (const auto& [n, e] : names) {
+                ImGui::PushID((int)e);
+                if (ImGui::Selectable(n.c_str())) {
+                    this->m_type = e;
+                }
+                ImGui::PopID();
+            }
+            ImGui::EndCombo();
+        }
+        flag |= comp_edit->draw_update();
+        return flag;
+    });
 }
 
 const char*

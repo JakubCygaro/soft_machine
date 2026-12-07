@@ -3,10 +3,43 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 #ifndef CLANGD_SKIP
 #include <meta>
 #endif
 namespace common::reflect {
+#ifndef CLANGD_SKIP
+namespace {
+    consteval auto _get_enum_names(std::meta::info enum) -> auto
+    {
+        using namespace std::meta;
+        std::vector<std::pair<std::string, typename[:enum:]>> ret;
+        static auto enumerators = std::define_static_array(enumerators_of(enum));
+        for (auto enumerator : enumerators) {
+            ret.push({ .first = std::define_static_string(identifier_of(enumerator)),
+                .second = [:enumerator:] });
+        }
+        return std::define_static_array(ret);
+    }
+}
+#endif
+template <class E>
+#ifndef CLANGD_SKIP
+    requires(std::meta::is_enum_type(^^E))
+#endif
+constexpr const std::vector<std::pair<std::string, E>>&
+get_enum_names()
+#ifndef CLANGD_SKIP
+{
+    constexpr static std::vector<std::pair<std::string, E>> ret = _get_enum_names(^^E);
+    return ret;
+}
+#else
+{
+    constexpr static std::vector<std::pair<std::string, E>> ret { };
+    return ret;
+}
+#endif
 
 template <typename E>
 #ifndef CLANGD_SKIP
