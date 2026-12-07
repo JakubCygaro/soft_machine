@@ -177,12 +177,14 @@ std::unique_ptr<game::Editor> LogicGate::get_editor_object()
                                         this,
                                         comp_edit = std::move(comp_edit)] {
         bool flag = false;
+        ImGui::SeparatorText("logic gate");
         if (ImGui::BeginCombo("Gate type",
                 reflect::enum_to_string(this->m_type).data())) {
             for (const auto& [n, e] : names) {
                 ImGui::PushID((int)e);
                 if (ImGui::Selectable(n.data())) {
                     this->m_type = e;
+                    flag = true;
                 }
                 ImGui::PopID();
             }
