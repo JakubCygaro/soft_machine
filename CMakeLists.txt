@@ -72,6 +72,7 @@ add_library(sf_commons STATIC
     ${CMAKE_SOURCE_DIR}/src/components/CpuParse.cc
     ${CMAKE_SOURCE_DIR}/src/components/CpuEditor.cc
     ${CMAKE_SOURCE_DIR}/src/components/Button.cc
+    ${CMAKE_SOURCE_DIR}/src/components/Switch.cc
     ${CMAKE_SOURCE_DIR}/src/components/Display.cc
     ${CMAKE_SOURCE_DIR}/src/components/Repeater.cc
     ${CMAKE_SOURCE_DIR}/src/components/Clock.cc
@@ -84,6 +85,7 @@ add_library(sf_commons STATIC
     ${CMAKE_SOURCE_DIR}/src/common/string.cc
     ${CMAKE_SOURCE_DIR}/src/scheme/scheme.cc
     ${CMAKE_SOURCE_DIR}/src/game/resources/resources.cc
+    ${CMAKE_SOURCE_DIR}/src/game/styling/colors.cc
     ${CMAKE_SOURCE_DIR}/vendor/imgui/misc/cpp/imgui_stdlib.cpp
 )
 target_link_libraries(sf_commons

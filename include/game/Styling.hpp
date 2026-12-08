@@ -148,13 +148,16 @@ public:
         if (!custom_parameters.contains(name))
             return std::nullopt;
         const auto& param = custom_parameters.at(name);
-        if (std::holds_alternative<std::shared_ptr<AsStylingParameter>>(param)) {
+        if constexpr (requires(T t, StylingParameter sp) {
+                          sp = t;
+                      }) {
+            if (std::holds_alternative<T>(param)) {
+                return std::get_if<T>(&param);
+            }
+        } else if (std::holds_alternative<std::shared_ptr<AsStylingParameter>>(param)) {
             return dynamic_cast<T*>(
                 std::get<std::shared_ptr<AsStylingParameter>>(param)
                     .get());
-        }
-        if (std::holds_alternative<T>(param)) {
-            return std::get_if<T>(&param);
         }
 
         return std::nullopt;
