@@ -14,7 +14,7 @@ public:
     };
 
 private:
-    GateType m_type;
+    GateType m_type { }, m_prev_type { };
     std::string a { }, b { }, q { };
     bool a_set { }, b_set { }, q_set { };
 

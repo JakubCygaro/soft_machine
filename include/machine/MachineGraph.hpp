@@ -697,11 +697,12 @@ public:
     {
         auto& proc = m_procs[self];
         std::optional<std::pair<std::string, message_t>> msg;
-        auto capture_msg = [&](std::string s, message_t&& m) {
-            msg = { s, m };
+        const auto capture_msg = [&](std::string s, message_t&& m) {
+            msg = { s, std::move(m) };
         };
         proc->awaiting_msg = capture_msg;
         do_recv(self, proc);
+        proc->awaiting_msg = std::nullopt;
         return msg;
     }
     inline virtual void broadcast(

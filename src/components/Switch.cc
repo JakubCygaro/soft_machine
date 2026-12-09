@@ -26,7 +26,7 @@ void Switch::draw()
             .width = m_bounds.width * 0.8f,
             .height = m_bounds.height * 0.8f,
         },
-        { m_bounds.x, m_bounds.y });
+        common::ray::rec_center(m_bounds));
     ::DrawRectangleRec(
         col,
         m_state == State::Down ? ::BLACK
@@ -66,12 +66,12 @@ machine::actor::Actor<void> Switch::poll(machine::Mctx mctx)
     while (1) {
         switch (m_state) {
         case State::IntoDown:
-            co_await mctx.broadcast(logic::SIGNAL_LOW);
             m_state = State::Down;
+            co_await mctx.broadcast(logic::SIGNAL_LOW);
             break;
         case State::IntoUp:
-            co_await mctx.broadcast(logic::SIGNAL_HIGH);
             m_state = State::Up;
+            co_await mctx.broadcast(logic::SIGNAL_HIGH);
             break;
         default:
             break;

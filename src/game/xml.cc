@@ -12,6 +12,7 @@
 #include "components/Oneway.hpp"
 #include "components/Passthrough.hpp"
 #include "components/Repeater.hpp"
+#include "components/Switch.hpp"
 #include "game/Preamble.hpp"
 #include "game/StylingGraph.hpp"
 #include "game/XmlMarshalling.hpp"
@@ -324,6 +325,28 @@ struct build<components::Button> {
             button.attrs->name,
             std::move(msg));
         return Result<err_t, components::Button*>::ok(p);
+    }
+};
+template <>
+struct build<components::Switch> {
+    Result<err_t, components::Switch*>
+    operator()(graph_t& mg, pugi::xml_node& n) const noexcept
+    {
+        struct switch_node {
+            struct attrs {
+                std::string name;
+            };
+            game::xml::Attribute<attrs> attrs;
+        };
+        switch_node swtch;
+        if (auto unm = game::xml::unmarshall_node<switch_node>(n); unm.iserr()) {
+            return { unm.unwrap_err() };
+        } else {
+            swtch = unm.unwrap();
+        }
+        auto p = mg.create_component<components::Switch>(
+            swtch.attrs->name);
+        return Result<err_t, components::Switch*>::ok(p);
     }
 };
 template <>

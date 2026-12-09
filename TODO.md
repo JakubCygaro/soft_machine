@@ -1,4 +1,5 @@
 - components: LogicGate, OneWay (conn), LogicCable (conn), Switch (for logic)
+- add missing builders
 - add logic gates that treat integer messages as either ON (non-zero) and OFF (zero)
 - expand CPU instruction set and maybe rework the way its implemented (dynamic casts)
 - immediate mode drawing of components:

@@ -5,7 +5,7 @@
             <size width="200" height="200"/>
         </style>
     </logicgate>
-    <button name="ABUT">
+    <switch name="ASWITCH">
         <style>
             <rel-pos
                 rel="LGATE0"
@@ -16,8 +16,8 @@
             <size width="200" height="200"/>
         </style>
         <value kind="number">1</value>
-    </button>
-    <button name="BBUT">
+    </switch>
+    <switch name="BSWITCH">
         <style>
             <rel-pos
                 rel="LGATE0"
@@ -28,7 +28,7 @@
             <size width="200" height="200"/>
         </style>
         <value kind="number">1</value>
-    </button>
+    </switch>
     <display name="QDISP">
         <style>
             <rel-pos
@@ -40,12 +40,12 @@
             <font size="24"></font>
         </style>
     </display>
-    <logiccable name="ABUT-LGATE0" as="A">
-        <from name="ABUT" at="R"/>
+    <logiccable name="ASWITCH-LGATE0" as="A">
+        <from name="ASWITCH" at="R"/>
         <to name="LGATE0" at="TL"/>
     </logiccable>
-    <logiccable name="BBUT-LGATE0" as="B">
-        <from name="BBUT" at="R"/>
+    <logiccable name="BSWITCH-LGATE0" as="B">
+        <from name="BSWITCH" at="R"/>
         <to name="LGATE0" at="BL"/>
     </logiccable>
     <logiccable name="LGATE0-QDISP">

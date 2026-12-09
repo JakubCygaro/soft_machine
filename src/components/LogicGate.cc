@@ -5,9 +5,6 @@
 #include "game/Editable.hpp"
 #include "imgui.h"
 #include "machine/MachineErrors.hpp"
-#include <iostream>
-#include <ostream>
-#include <print>
 #include <raylib.h>
 namespace components {
 LogicGate::LogicGate(std::string name, GateType type)
@@ -116,29 +113,27 @@ const std::string_view LogicGate::get_q() const
 machine::actor::Actor<void> LogicGate::poll(machine::Mctx mctx)
 {
     while (1) {
-        // const auto sm = mctx.recv();
-        const auto [s, m] = co_await mctx.recv();
-        // auto& [s, m] = (*sm);
-        const auto val = logic::is_high(m);
-        std::println("[ {} {} ]", s, val);
-        if (s == a)
-            a_set = val;
-        if (s == b && m_type != GateType::Not)
-            b_set = val;
-        // if (sm) {
-        // } else {
-        //
-        // }
-        std::println("[ A: {} B: {} ]", a, b);
-        std::println("[ A: {} B: {} ]", a_set, b_set);
-        std::flush(std::cout);
-        co_await process(mctx);
+        if (auto msg = mctx.try_recv(); msg) {
+            const auto& [s, m] = *msg;
+            const auto val = logic::is_high(m);
+            if (s == a)
+                a_set = val;
+            if (s == b && m_type != GateType::Not)
+                b_set = val;
+            co_await process(mctx);
+        } else {
+            if (m_type != m_prev_type)
+                co_await process(mctx);
+            else
+                co_await mctx.pause();
+        }
     }
 }
 machine::actor::Actor<void>
 LogicGate::process(machine::Mctx mctx)
 {
     using enum GateType;
+    m_prev_type = m_type;
     switch (m_type) {
     case And: {
         q_set = a_set && b_set;
@@ -162,7 +157,6 @@ LogicGate::process(machine::Mctx mctx)
         q_set = !(a_set);
     } break;
     }
-    std::println("q_set: {}", q_set);
     co_await mctx.send(q, q_set);
 }
 
