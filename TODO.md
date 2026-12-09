@@ -1,5 +1,5 @@
-- components: LogicGate, OneWay (conn), LogicCable (conn), Switch (for logic)
-- add missing builders
+- SEGFAULT: in test2.xml, delete the Display to obtain it
+- add missing builders: LogicGate, OneWay, LogicCable, Switch
 - add logic gates that treat integer messages as either ON (non-zero) and OFF (zero)
 - expand CPU instruction set and maybe rework the way its implemented (dynamic casts)
 - change all drawing code to be dependent upon style
