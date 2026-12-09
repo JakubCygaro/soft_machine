@@ -16,9 +16,13 @@ LogicCable::LogicCable(
 }
 void LogicCable::draw()
 {
-    ::DrawLineEx(m_start_pos, m_end_pos, 5, m_set ? ::BLUE : ::BLACK);
+    ::DrawLineEx(m_start_pos,
+        m_end_pos,
+        5,
+        m_set ? UP_COLOR : DOWN_COLOR);
 }
-machine::actor::Actor<void> LogicCable::poll(machine::Mctx ctx)
+machine::actor::Actor<void>
+LogicCable::poll(machine::Mctx ctx)
 {
     while (true) {
         auto [s, m] = co_await ctx.recv();

@@ -1,5 +1,25 @@
 #include "game/styling/Colors.hpp"
 namespace game::styling {
+WColor::WColor(::Color c)
+    : col(c)
+{
+}
+WColor::WColor(std::int32_t i)
+    : i32(i)
+{
+}
+WColor::operator const ::Color&() const
+{
+    return col;
+}
+WColor::operator const ::int32_t&() const
+{
+    return i32;
+}
+WColor::operator const parts_t&() const
+{
+    return parts;
+}
 ::Color int_to_color(const int32_t& i)
 {
     ::Color ret { };

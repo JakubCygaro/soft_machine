@@ -2,8 +2,15 @@
 
 #include "components/GameGraphElements.hpp"
 #include "components/LogicGateUtils.hpp"
+#include "game/styling/Colors.hpp"
+#include <raylib.h>
+
 namespace components {
 class LogicCable : public components::OConnection {
+public:
+    inline static const game::styling::WColor UP_COLOR = ::BLUE;
+    inline static const game::styling::WColor DOWN_COLOR = ::BLACK;
+
 private:
     logic::ConnectAs m_connass { };
     bool m_set { false };
