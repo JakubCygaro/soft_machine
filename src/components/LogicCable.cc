@@ -22,11 +22,11 @@ machine::actor::Actor<void> LogicCable::poll(machine::Mctx ctx)
 {
     while (true) {
         auto [s, m] = co_await ctx.recv();
-        m_set = logic::is_high(m);
         if (s == in)
             co_await ctx.send(out, std::move(m));
         else
             co_await ctx.send(in, std::move(m));
+        m_set = logic::is_high(m);
     }
 }
 bool LogicCable::check_point_collision(const ::Vector2& point) const

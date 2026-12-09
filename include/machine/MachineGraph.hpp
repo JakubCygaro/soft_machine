@@ -696,6 +696,8 @@ public:
         const std::uint32_t& self)
     {
         auto& proc = m_procs[self];
+        if (proc->msgq.empty())
+            return { };
         std::optional<std::pair<std::string, message_t>> msg;
         const auto capture_msg = [&](std::string s, message_t&& m) {
             msg = { s, std::move(m) };
