@@ -8,6 +8,7 @@
 #include <string>
 
 namespace machine::shed {
+using wait_callback_t = std::function<void()>;
 using pause_callback_t = std::function<void()>;
 using send_callback_t = std::function<void(std::optional<std::runtime_error>)>;
 using broadcast_fail_t = std::pair<std::string, std::runtime_error>;

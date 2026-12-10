@@ -59,11 +59,36 @@ private:
 
 protected:
     struct Process {
+        using awaiting_msg = shed::recv_callback_t;
+        using paused = shed::pause_callback_t;
+        using next_poll_t = std::variant<
+            awaiting_msg,
+            paused>;
+
         std::optional<actor::Actor<void>> actor;
         Pollable* pollable;
         std::deque<MessageSent> msgq { };
-        std::optional<shed::recv_callback_t> awaiting_msg { };
-        std::optional<shed::pause_callback_t> paused { };
+        std::optional<next_poll_t> next_poll { };
+        template <typename T>
+        inline std::optional<T&> next_poll_variant()
+        {
+            return next_poll.and_then([](next_poll_t& np) -> std::optional<T&> {
+                if (std::holds_alternative<T>(np)) {
+                    return std::get<T>(np) ;
+                } else {
+                    return std::nullopt;
+                }
+            });
+        }
+        template <typename T>
+        inline T next_poll_take()
+        {
+            auto np = std::move(*next_poll);
+            next_poll = std::nullopt;
+            return std::get<T>(np);
+        }
+        // std::optional<shed::recv_callback_t> awaiting_msg { };
+        // std::optional<shed::pause_callback_t> paused { };
         inline Process(
             Pollable* pollable)
             : actor { }
@@ -75,9 +100,10 @@ protected:
         inline Process(Process&& o)
             : actor { std::move(o.actor) }
             , pollable { o.pollable }
-            , msgq { std::move(msgq) }
-            , awaiting_msg { std::move(awaiting_msg) }
-            , paused { std::move(paused) }
+            , msgq { std::move(o.msgq) }
+            , next_poll { std::move(o.next_poll) }
+        // , awaiting_msg { std::move(awaiting_msg) }
+        // , paused { std::move(paused) }
         {
             o.pollable = nullptr;
         }
@@ -85,8 +111,9 @@ protected:
         {
             actor = std::move(o.actor);
             msgq = std::move(o.msgq);
-            awaiting_msg = std::move(o.awaiting_msg);
-            paused = std::move(o.paused);
+            next_poll = std::move(o.next_poll);
+            // awaiting_msg = std::move(o.awaiting_msg);
+            // paused = std::move(o.paused);
             pollable = o.pollable;
             o.pollable = nullptr;
             return *this;
@@ -433,8 +460,11 @@ public:
 private:
     inline void do_recv(elem_id_t pid, std::unique_ptr<Process>& proc)
     {
-        if (!proc->awaiting_msg)
+        if (auto awaiting_msg
+            = proc->template next_poll_variant<typename Process::awaiting_msg>();
+            !awaiting_msg) {
             return;
+        }
         if (proc->msgq.empty())
             return;
         auto ms = std::move(proc->msgq.front());
@@ -469,8 +499,8 @@ private:
                 std::runtime_error("reciever is not connected to this element"));
             return;
         }
-        auto call = std::move(*proc->awaiting_msg);
-        proc->awaiting_msg = std::nullopt;
+        typename Process::awaiting_msg call
+            = proc->template next_poll_take<typename Process::awaiting_msg>();
         call(*get_name_of(ms.sender), std::move(ms.payload));
         ms.sender_callback(std::nullopt);
     }
@@ -543,9 +573,11 @@ public:
     {
         for (auto& [pid, proc] : m_procs) {
             do_recv(pid, proc);
-            if (proc->paused) {
-                auto call = std::move(*proc->paused);
-                proc->paused = std::nullopt;
+            if (auto paused
+                = proc->template next_poll_variant<typename Process::paused>();
+                paused) {
+                typename Process::paused call
+                    = proc->template next_poll_take<typename Process::paused>();
                 call();
             }
         }
@@ -581,7 +613,7 @@ public:
             for (const elem_id_t iid : *ins) {
                 ret.push_back(m_conns_by_id[iid]);
             }
-            return std::optional{ ret };
+            return std::optional { ret };
         }
         return std::nullopt;
     }
@@ -701,7 +733,7 @@ public:
     inline virtual void pause(const std::uint32_t& id, shed::pause_callback_t clb)
     {
         // m_paused.push_back(std::make_pair(name, std::move(clb)));
-        m_procs[id]->paused = std::move(clb);
+        m_procs[id]->next_poll = typename Process::next_poll_t { std::move(clb) };
     }
     inline virtual void send(
         const std::uint32_t& sender,
@@ -721,7 +753,7 @@ public:
         const std::uint32_t& self,
         shed::recv_callback_t c)
     {
-        m_procs[self]->awaiting_msg = c;
+        m_procs[self]->next_poll = typename Process::next_poll_t { std::move(c) };
     }
     inline virtual std::optional<std::pair<std::string, message_t>> try_recv(
         const std::uint32_t& self)
@@ -733,9 +765,9 @@ public:
         const auto capture_msg = [&](std::string s, message_t&& m) {
             msg = { s, std::move(m) };
         };
-        proc->awaiting_msg = capture_msg;
+        proc->next_poll = typename Process::next_poll_t { capture_msg };
         do_recv(self, proc);
-        proc->awaiting_msg = std::nullopt;
+        proc->next_poll = std::nullopt;
         return msg;
     }
     inline virtual void broadcast(
