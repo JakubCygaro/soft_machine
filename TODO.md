@@ -1,4 +1,4 @@
-- SEGFAULT: in test2.xml, delete the Display to obtain it
+- SEGFAULT: in test2.xml, delete the Display to obtain it, add on_element_removed
 - add mctx.sleep(duration) function
 - add missing builders: LogicGate, OneWay, LogicCable, Switch
 - add logic gates that treat integer messages as either ON (non-zero) and OFF (zero)
