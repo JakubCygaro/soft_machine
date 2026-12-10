@@ -1,4 +1,5 @@
 - SEGFAULT: in test2.xml, delete the Display to obtain it
+- add mctx.sleep(duration) function
 - add missing builders: LogicGate, OneWay, LogicCable, Switch
 - add logic gates that treat integer messages as either ON (non-zero) and OFF (zero)
 - expand CPU instruction set and maybe rework the way its implemented (dynamic casts)
