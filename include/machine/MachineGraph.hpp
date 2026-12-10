@@ -18,6 +18,7 @@
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 
 namespace machine {
@@ -27,6 +28,7 @@ template <
 class MachineGraph : public shed::Scheduler {
 public:
     using elem_id_t = std::uint32_t;
+    using incidents_t = std::unordered_set<elem_id_t>;
     using comp_t = Comp;
     using conn_t = Conn;
 
@@ -37,9 +39,15 @@ private:
     std::list<std::shared_ptr<Conn>> m_conns { };
     std::unordered_map<elem_id_t, Conn*>
         m_conns_by_id { };
-    std::unordered_map<Comp*, std::vector<Conn*>> m_incidents { };
+    std::unordered_map<elem_id_t, incidents_t> m_incidents { };
 
 protected:
+    typedef enum : int {
+        CRM_NONE = 0,
+        CRM_IncidentRemoval = 1 << 0 // set when the connection was/is being removed as
+                                     // part of component removal (ie. removing incident
+                                     // edges)
+    } ConnectionRemovalMask;
     struct MessageSent {
         elem_id_t sender;
         message_t payload;
@@ -191,9 +199,10 @@ public:
             throw std::runtime_error(
                 std::format("{} to component '{}' does not exist",
                     name, to));
-
-        auto* from_ptr = m_comps_by_id[name_to_id(from)];
-        auto* to_ptr = m_comps_by_id[name_to_id(to)];
+        const elem_id_t from_id = name_to_id(from);
+        const elem_id_t to_id = name_to_id(to);
+        Comp* from_ptr = m_comps_by_id[from_id];
+        Comp* to_ptr = m_comps_by_id[to_id];
         std::shared_ptr<T> conn = nullptr;
         if constexpr (sizeof...(ctor_args) > 0) {
             conn = std::make_shared<T>(
@@ -209,15 +218,15 @@ public:
 
         auto id = assign_id();
         m_conns_by_id[id] = conn.get();
-        const auto add_incident = [&](Comp* c) {
-            if (!m_incidents.contains(c)) {
-                m_incidents[c] = { conn.get() };
+        const auto add_as_incident_to = [&](elem_id_t eid) {
+            if (!m_incidents.contains(eid)) {
+                m_incidents[eid] = { id };
             } else {
-                m_incidents[c].push_back(conn.get());
+                m_incidents[eid].insert(id);
             }
         };
-        add_incident(to_ptr);
-        add_incident(from_ptr);
+        add_as_incident_to(to_id);
+        add_as_incident_to(from_id);
         m_conns.push_back(conn);
         m_named_elements[name] = id;
         register_actor(id, conn.get());
@@ -230,7 +239,7 @@ public:
             callbck2(
                 to_ptr->on_incoming_connection(name, conn.get(), std::move(data2)));
         } catch (const machine::errs::connection_rejected& cre) {
-            on_removing_element(name, id, &cre);
+            on_removing_component(name, id, &cre);
             remove_connection(id);
             throw;
         } catch (...) {
@@ -272,9 +281,12 @@ protected:
 
 private:
     inline void remove_connection(
-        elem_id_t id, bool skip_incident = false)
+        elem_id_t id,
+        bool dont_remove_from_incidents = false,
+        ConnectionRemovalMask crm = CRM_NONE)
     {
         Conn* conn = m_conns_by_id[id];
+        on_removing_connection(conn->get_name(), id, crm);
         if (const auto& s = conn->get_start()->get_name(); exists(s)) {
             m_comps_by_id[name_to_id(s)]
                 ->on_outcoming_connection_dropped(s);
@@ -283,27 +295,22 @@ private:
             m_comps_by_id[name_to_id(e)]
                 ->on_incoming_connection_dropped(e);
         }
-        if (!skip_incident) {
+        if (!dont_remove_from_incidents) {
             if (auto ai = get_incident_to(
-                    conn->get_start()
-                        ->get_name());
+                    name_to_id(
+                        conn->get_start()->get_name()));
                 ai) {
-                incident_t* inc = *ai;
-                std::erase_if(*inc, [](auto* c) {
-                    return c == c;
-                });
+                ai->erase(id);
             }
-            if (auto bi = get_incident_to(conn
-                        ->get_end()
-                        ->get_name());
+            if (auto bi = get_incident_to(
+                    name_to_id(
+                        conn->get_end()->get_name()));
                 bi) {
-                incident_t* inc = *bi;
-                std::erase_if(*inc, [](auto* c) {
-                    return c == c;
-                });
+                bi->erase(id);
             }
         }
         m_conns_by_id.erase(id);
+        on_removed_connection(conn->get_name(), id, crm);
         m_conns.erase(
             std::find_if(
                 m_conns.begin(),
@@ -315,18 +322,21 @@ private:
     inline void remove_component(elem_id_t id)
     {
         auto* comp = m_comps_by_id[id];
+        on_removing_component(comp->get_name(), id, std::nullopt);
         if (auto inc = get_incident_to(id); inc) {
-            for (auto* i : **inc) {
-                auto& name = i->get_name();
-                auto iid = name_to_id(name);
-                remove_connection(iid, true);
+            auto inc_cpy = incidents_t(*inc);
+            for (elem_id_t iid : inc_cpy) {
+                remove_connection(iid,
+                    false,
+                    ConnectionRemovalMask::CRM_IncidentRemoval);
             }
-            m_incidents.erase(comp);
+            m_incidents.erase(id);
         }
+        m_comps_by_id.erase(id);
+        on_removed_component(comp->get_name(), id);
         m_comps.remove_if([=](auto comp_ptr) {
             return comp_ptr.get() == comp;
         });
-        m_comps_by_id.erase(id);
     }
 
 protected:
@@ -347,10 +357,34 @@ protected:
         return m_procs[id];
     }
     // called when an element is to be removed but before any actual removal has occured
-    inline virtual void on_removing_element(
+    inline virtual void on_removing_component(
         const std::string& name,
         const elem_id_t& id,
         std::optional<const std::exception*>)
+    {
+        (void)name;
+        (void)id;
+    }
+    // called an element has been removed
+    inline virtual void on_removed_component(
+        const std::string& name,
+        const elem_id_t& id)
+    {
+        (void)name;
+        (void)id;
+    }
+    inline virtual void on_removing_connection(
+        const std::string& name,
+        const elem_id_t& id,
+        const ConnectionRemovalMask&)
+    {
+        (void)name;
+        (void)id;
+    }
+    inline virtual void on_removed_connection(
+        const std::string& name,
+        const elem_id_t& id,
+        const ConnectionRemovalMask&)
     {
         (void)name;
         (void)id;
@@ -359,16 +393,15 @@ protected:
     {
         if (!exists(id))
             return;
-        std::string name = get_name_of(id);
-        on_removing_element(name, id);
-        if (m_procs.contains(id))
-            m_procs.erase(id);
+        const std::string& name = *get_name_of(id);
 
         if (is_component(id)) {
             remove_component(id);
         } else {
             remove_connection(id);
         }
+        if (m_procs.contains(id))
+            m_procs.erase(id);
         m_named_elements.erase(name);
     }
 
@@ -378,15 +411,7 @@ public:
         if (!exists(name))
             return;
         auto id = name_to_id(name);
-        on_removing_element(name, id, std::nullopt);
-        if (m_procs.contains(id))
-            m_procs.erase(id);
-
-        if (is_component(id))
-            remove_component(id);
-        else
-            remove_connection(id);
-        m_named_elements.erase(name);
+        remove_element(id);
     }
     inline void clear()
     {
@@ -533,26 +558,32 @@ public:
             m_initial_resume.clear();
         }
     }
-    using incident_t = std::vector<Conn*>;
-    inline std::optional<incident_t*>
+    using incident_ptrs_t = std::vector<Conn*>;
+    inline std::optional<incidents_t&>
     get_incident_to(const elem_id_t& id)
     {
         if (!is_component(id)) {
             return std::nullopt;
         }
-        Comp* ptr = this->m_comps_by_id[id];
-        if (!this->m_incidents.contains(ptr)) {
+        if (!this->m_incidents.contains(id)) {
             return std::nullopt;
         }
-        const auto in = &this->m_incidents.at(ptr);
-        return std::make_optional(in);
+        auto& in = this->m_incidents.at(id);
+        return in;
     }
-    inline std::optional<incident_t*>
+    inline std::optional<incident_ptrs_t>
     get_incident_to(const std::string& name)
     {
         if (!is_component(name))
             return std::nullopt;
-        return get_incident_to(m_named_elements[name]);
+        if (const auto& ins = get_incident_to(name_to_id(name)); ins) {
+            incident_ptrs_t ret { };
+            for (const elem_id_t iid : *ins) {
+                ret.push_back(m_conns_by_id[iid]);
+            }
+            return std::optional{ ret };
+        }
+        return std::nullopt;
     }
     using adjecent_t = std::vector<Comp*>;
     inline std::optional<adjecent_t>
@@ -742,12 +773,10 @@ public:
             for (const auto& proc_name : *recipents) {
                 deliver_to(proc_name);
             }
-        } else if (auto inc = get_incident_to(self); inc && !(*inc)->empty()) {
+        } else if (auto inc = get_incident_to(self); inc && !inc->empty()) {
             using namespace std::views;
-            for (const auto& proc_name : **inc | transform([&](const auto* inc) {
-                     return inc->get_name();
-                 })) {
-                deliver_to(proc_name);
+            for (const auto int_id : *inc) {
+                deliver_to(*get_name_of(int_id));
             }
         }
         clb(std::move(fails));

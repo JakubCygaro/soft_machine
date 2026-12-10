@@ -63,10 +63,21 @@ public:
 protected:
     virtual void on_create_connection(elem_id_t, conn_t*) override;
     virtual void on_create_component(elem_id_t, comp_t*) override;
-    virtual void on_removing_element(
+    virtual void on_removing_component(
         const std::string& name,
         const elem_id_t& id,
         std::optional<const std::exception*>) override;
+    virtual void on_removed_component(
+        const std::string& name,
+        const elem_id_t& id) override;
+    virtual void on_removing_connection(
+        const std::string& name,
+        const elem_id_t& id,
+        const ConnectionRemovalMask& crm) override;
+    virtual void on_removed_connection(
+        const std::string& name,
+        const elem_id_t& id,
+        const ConnectionRemovalMask& crm) override;
 
 private:
     auto style_notify_for(const elem_id_t&) -> void;

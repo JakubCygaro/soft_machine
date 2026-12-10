@@ -54,7 +54,8 @@ auto StylingGraph::notify_incident_of_component(const elem_id_t& id) -> void
 {
     const auto* elem_p = get_component(id);
     if (auto inc = get_incident_to(id); inc) {
-        for (auto* conn : **inc) {
+        for (elem_id_t conn_id : *inc) {
+            auto* conn = get_connection(conn_id);
             conn->on_component_changed(
                 elem_p == conn->get_end()
                     ? components::OConnection::Attachment::End
@@ -62,15 +63,36 @@ auto StylingGraph::notify_incident_of_component(const elem_id_t& id) -> void
         }
     }
 }
-void StylingGraph::on_removing_element(
-    const std::string& name,
+void StylingGraph::on_removing_component(
+    const std::string&,
     const elem_id_t& id,
     std::optional<const std::exception*>)
 {
-    (void)name;
     m_styles.erase(id);
     m_dependent.erase(id);
+}
+void StylingGraph::on_removed_component(
+    const std::string&,
+    const elem_id_t&)
+{
     style_notify_all();
+}
+void StylingGraph::on_removing_connection(
+    const std::string&,
+    const elem_id_t& id,
+    const ConnectionRemovalMask&)
+{
+    m_styles.erase(id);
+    m_dependent.erase(id);
+}
+void StylingGraph::on_removed_connection(
+    const std::string&,
+    const elem_id_t&,
+    const ConnectionRemovalMask& crm)
+{
+    if (!(crm & CRM_IncidentRemoval)) {
+        style_notify_all();
+    }
 }
 
 auto StylingGraph::register_style(

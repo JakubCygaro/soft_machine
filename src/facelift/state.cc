@@ -71,8 +71,8 @@ namespace {
             fl_state.graph_scene
                 ->get_graph()
                 ->get_incident_to(elem->get_name())
-                .and_then([&](gs_t::graph_t::incident_t* incident) {
-                    for (auto* conn : *incident)
+                .and_then([&](gs_t::graph_t::incident_ptrs_t incident) {
+                    for (auto* conn : incident)
                         conn->on_notified();
                     return std::optional(Unit());
                 });
