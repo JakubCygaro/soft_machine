@@ -1,6 +1,7 @@
 #ifndef SCHEDULER_HPP
 #define SCHEDULER_HPP
 #include "machine/Message.hpp"
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <optional>
@@ -16,6 +17,11 @@ using broadcast_callback_t = std::function<
     void(std::optional<
         std::vector<broadcast_fail_t>>&&)>;
 using recv_callback_t = std::function<void(std::string, message_t&&)>;
+using sleep_callback_t = std::function<void()>;
+using clock_t = std::chrono::steady_clock;
+using duration_t = std::chrono::milliseconds;
+using time_point_t = std::chrono::time_point<clock_t, duration_t>;
+
 class Scheduler {
 public:
     virtual void pause(const std::uint32_t& id, pause_callback_t) = 0;
@@ -35,6 +41,10 @@ public:
         recv_callback_t) = 0;
     virtual std::optional<std::pair<std::string, message_t>> try_recv(
         const std::uint32_t& self) = 0;
+    virtual void sleep(
+        const std::uint32_t& self,
+        duration_t,
+        sleep_callback_t) = 0;
 };
 }
 

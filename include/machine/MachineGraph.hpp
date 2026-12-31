@@ -7,6 +7,7 @@
 #include "machine/Preamble.hpp"
 #include "machine/Scheduler.hpp"
 #include <algorithm>
+#include <chrono>
 #include <concepts>
 #include <cstdint>
 #include <deque>
@@ -15,6 +16,7 @@
 #include <memory>
 #include <optional>
 #include <ranges>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
@@ -22,6 +24,37 @@
 #include <utility>
 
 namespace machine {
+
+enum class PollOptions {
+    MessagePoll = 1 << 0,
+    TimePoll = 1 << 1,
+};
+
+constexpr PollOptions operator|(const PollOptions a, const PollOptions b)
+{
+    return static_cast<PollOptions>(std::to_underlying(a) | std::to_underlying(b));
+}
+constexpr PollOptions& operator|=(PollOptions& a, const PollOptions b)
+{
+    a = a | b;
+    return a;
+}
+constexpr PollOptions operator&(const PollOptions a, const PollOptions b)
+{
+    return static_cast<PollOptions>(std::to_underlying(a) & std::to_underlying(b));
+}
+constexpr PollOptions& operator&=(PollOptions& a, const PollOptions b)
+{
+    a = a & b;
+    return a;
+}
+constexpr bool is_set(const PollOptions& a, const PollOptions& b)
+{
+    return (a & b) == b;
+}
+
+constexpr PollOptions DEFAULT_POLL_OPTIONS
+    = PollOptions::MessagePoll | PollOptions::TimePoll;
 template <
     std::derived_from<Component> Comp,
     std::derived_from<Connection> Conn>
@@ -33,6 +66,13 @@ public:
     using conn_t = Conn;
 
 private:
+    struct timer_t {
+        shed::time_point_t time;
+        elem_id_t element;
+        inline constexpr auto operator<=>(const timer_t&) const = default;
+    };
+
+private:
     std::list<std::shared_ptr<Comp>> m_comps { };
     std::unordered_map<elem_id_t, Comp*>
         m_comps_by_id { };
@@ -40,6 +80,7 @@ private:
     std::unordered_map<elem_id_t, Conn*>
         m_conns_by_id { };
     std::unordered_map<elem_id_t, incidents_t> m_incidents { };
+    std::multiset<timer_t, std::less<>> m_timers { };
 
 protected:
     typedef enum : int {
@@ -61,9 +102,11 @@ protected:
     struct Process {
         using awaiting_msg = shed::recv_callback_t;
         using paused = shed::pause_callback_t;
+        using sleeping = shed::sleep_callback_t;
         using next_poll_t = std::variant<
             awaiting_msg,
-            paused>;
+            paused,
+            sleeping>;
 
         std::optional<actor::Actor<void>> actor;
         Pollable* pollable;
@@ -74,7 +117,7 @@ protected:
         {
             return next_poll.and_then([](next_poll_t& np) -> std::optional<T&> {
                 if (std::holds_alternative<T>(np)) {
-                    return std::get<T>(np) ;
+                    return std::get<T>(np);
                 } else {
                     return std::nullopt;
                 }
@@ -569,18 +612,41 @@ protected:
 public:
     using ahandle_t = machine::actor::Actor<void>::handle_t;
 
-    inline void poll_all()
+    inline void poll_all(PollOptions po = DEFAULT_POLL_OPTIONS)
     {
-        for (auto& [pid, proc] : m_procs) {
-            do_recv(pid, proc);
-            if (auto paused
-                = proc->template next_poll_variant<typename Process::paused>();
-                paused) {
-                typename Process::paused call
-                    = proc->template next_poll_take<typename Process::paused>();
-                call();
+        if (is_set(po, PollOptions::MessagePoll))
+            for (auto& [pid, proc] : m_procs) {
+                do_recv(pid, proc);
+                if (auto paused
+                    = proc->template next_poll_variant<typename Process::paused>();
+                    paused) {
+                    typename Process::paused call
+                        = proc->template next_poll_take<typename Process::paused>();
+                    call();
+                }
+            }
+        if (is_set(po, PollOptions::TimePoll)) {
+            while(!m_timers.empty()){
+                const auto first = m_timers.begin();
+                const auto now = shed::clock_t::now();
+                if (first->time > now) break;
+                const auto elem = first->element;
+                if (!is_component(elem)) {
+                    m_timers.erase(first);
+                    continue;
+                }
+                const auto& proc = m_procs.at(elem);
+                m_timers.erase(first);
+                if (auto sleeping
+                        = proc->template next_poll_variant<typename Process::sleeping>();
+                        sleeping) {
+                    typename Process::sleeping call
+                        = proc->template next_poll_take<typename Process::sleeping>();
+                    call();
+                }
             }
         }
+
         if (!m_initial_resume.empty()) {
             for (const auto& id : m_initial_resume) {
                 MachineContext mctx = MachineContext(id, this);
@@ -812,6 +878,18 @@ public:
             }
         }
         clb(std::move(fails));
+    }
+    virtual void sleep(
+        const std::uint32_t& self,
+        shed::duration_t duration,
+        shed::sleep_callback_t clb) override
+    {
+        timer_t t = {
+            .time = shed::clock_t::now() + duration,
+            .element = self,
+        };
+        m_timers.insert(t);
+        m_procs[self]->next_poll = typename Process::sleeping { std::move(clb) };
     }
 };
 }

@@ -2,7 +2,6 @@
 - add missing builders: LogicGate, OneWay, LogicCable, Switch
 - add logic gates that treat integer messages as either ON (non-zero) and OFF (zero)
 - expand CPU instruction set and maybe rework the way its implemented (dynamic casts)
-- change all drawing code to be dependent upon style
 - fix a bug with CPU changing size
 - some sort of testing framework?
 - class AgentGraph type? an Agent would be a user controlled (via lisp) element of the graph
@@ -51,6 +50,7 @@ response_t CPU::handle_dyn_call(const std::string_view method,
 ```
 - text editor, borrowed from bootleg, with internal patch table (or whatever the name is)
  so that UNDO is possible
+ - change all drawing code to be dependent upon style
 - immediate mode drawing of components:
 ```cpp
 draw::BeginBody(m_bounds);
