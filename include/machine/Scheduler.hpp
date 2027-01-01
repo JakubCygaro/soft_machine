@@ -9,6 +9,11 @@
 #include <string>
 
 namespace machine::shed {
+using clock_t = std::chrono::steady_clock;
+using duration_t = clock_t::duration;
+using time_point_t = clock_t::time_point;
+using late_t = duration_t;
+
 using wait_callback_t = std::function<void()>;
 using pause_callback_t = std::function<void()>;
 using send_callback_t = std::function<void(std::optional<std::runtime_error>)>;
@@ -17,10 +22,7 @@ using broadcast_callback_t = std::function<
     void(std::optional<
         std::vector<broadcast_fail_t>>&&)>;
 using recv_callback_t = std::function<void(std::string, message_t&&)>;
-using sleep_callback_t = std::function<void()>;
-using clock_t = std::chrono::steady_clock;
-using duration_t = std::chrono::milliseconds;
-using time_point_t = std::chrono::time_point<clock_t, duration_t>;
+using sleep_callback_t = std::function<void(late_t)>;
 
 class Scheduler {
 public:

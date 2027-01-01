@@ -32,6 +32,7 @@ private:
     time_point_t m_next_poll;
     bool m_paused { true };
     chrono::milliseconds m_poll_rate = DEFAULT_POLL_RATE;
+    bool m_time_poll_always = false;
 
 public:
     ::Rectangle bounds { };
@@ -92,10 +93,12 @@ public:
 
     void set_focus(bool);
     void set_input_to_elements(bool);
+    void set_do_time_poll_always(bool);
     chrono::milliseconds get_poll_rate(void) const;
     void set_poll_rate(chrono::milliseconds);
     void set_pause(bool);
     bool is_paused(void) const;
+    bool is_do_time_poll_always(void) const;
     void step_poll(void);
     template <typename Ret>
     inline Ret modify_graph(std::function_ref<Ret(graph_t*)> func)

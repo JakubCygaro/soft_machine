@@ -26,7 +26,6 @@ private:
     std::uint32_t m_id_of_this { };
     shed::Scheduler* m_sched { };
 
-
 protected:
     MachineContext(std::uint32_t id_of_this, shed::Scheduler* s);
     const std::uint32_t& id_of_this() const;
@@ -347,6 +346,48 @@ public:
     };
     Broadcast broadcast(
         message_t&& msg, std::optional<std::vector<std::string>> rcv = std::nullopt);
+
+    struct Sleep {
+        friend class MachineContext;
+
+    private:
+        shd* m_s { };
+        std::uint32_t m_sender { };
+        shed::duration_t m_duration { };
+        shed::late_t m_late { };
+        Result<std::vector<shed::broadcast_fail_t>, Unit> m_ret { Unit { } };
+        inline Sleep(
+            shd* s,
+            std::uint32_t snd,
+            shed::duration_t d)
+            : m_s { s }
+            , m_sender { snd }
+            , m_duration { d }
+        {
+        }
+        inline Sleep(const Sleep&) = delete;
+        inline Sleep& operator=(const Sleep&) = delete;
+        inline Sleep(Sleep&& o) = default;
+        inline Sleep& operator=(Sleep&& o) = default;
+
+    public:
+        inline bool await_ready() { return false; }
+        inline void await_suspend(std::coroutine_handle<> h)
+        {
+            const auto on_sleep = [h, this](shed::late_t late) {
+                m_late = late;
+                h.resume();
+            };
+            m_s->sleep(
+                m_sender,
+                m_duration,
+                on_sleep);
+        }
+        inline shed::late_t await_resume()
+        {
+            return m_late;
+        }
+    };
 };
 using Mctx = MachineContext;
 }

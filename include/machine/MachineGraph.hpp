@@ -626,23 +626,25 @@ public:
                 }
             }
         if (is_set(po, PollOptions::TimePoll)) {
-            while(!m_timers.empty()){
+            while (!m_timers.empty()) {
                 const auto first = m_timers.begin();
                 const auto now = shed::clock_t::now();
-                if (first->time > now) break;
+                const auto time = first->time;
+                if (time > now)
+                    break;
                 const auto elem = first->element;
-                if (!is_component(elem)) {
+                if (!exists(elem)) {
                     m_timers.erase(first);
                     continue;
                 }
                 const auto& proc = m_procs.at(elem);
                 m_timers.erase(first);
                 if (auto sleeping
-                        = proc->template next_poll_variant<typename Process::sleeping>();
-                        sleeping) {
+                    = proc->template next_poll_variant<typename Process::sleeping>();
+                    sleeping) {
                     typename Process::sleeping call
                         = proc->template next_poll_take<typename Process::sleeping>();
-                    call();
+                    call(now - time);
                 }
             }
         }
@@ -655,6 +657,12 @@ public:
             }
             m_initial_resume.clear();
         }
+    }
+    inline auto any_timers_pending() const -> bool
+    {
+        const auto first = m_timers.begin();
+        const auto now = shed::clock_t::now();
+        return first->time <= now;
     }
     using incident_ptrs_t = std::vector<Conn*>;
     inline std::optional<incidents_t&>

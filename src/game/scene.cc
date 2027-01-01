@@ -80,8 +80,12 @@ void GraphScene::update()
         }
     }
     if (!m_paused && clock_t::now() >= m_next_poll) {
-        m_mgraph->poll_all();
+        m_mgraph->poll_all(machine::PollOptions::MessagePoll);
         calc_next_poll(*this);
+    }
+    if ((m_time_poll_always || !m_paused)
+        && m_mgraph->any_timers_pending()) {
+        m_mgraph->poll_all(machine::PollOptions::TimePoll);
     }
     GraphScene::set_camera(&m_cam);
     const auto m = ::GetScreenToWorld2D(::GetMousePosition(), m_cam);
@@ -102,6 +106,10 @@ void GraphScene::set_focus(bool f)
 void GraphScene::set_input_to_elements(bool in)
 {
     m_input_to_elements = in;
+}
+void GraphScene::set_do_time_poll_always(bool b)
+{
+    m_time_poll_always = b;
 }
 chrono::milliseconds GraphScene::get_poll_rate(void) const
 {
@@ -129,6 +137,10 @@ void GraphScene::set_pause(bool p)
 bool GraphScene::is_paused(void) const
 {
     return m_paused;
+}
+bool GraphScene::is_do_time_poll_always(void) const
+{
+    return m_time_poll_always;
 }
 void GraphScene::step_poll(void)
 {
