@@ -1,7 +1,9 @@
-- add mctx.sleep(duration) function
+- sync for internal pollable derived synchronization
 - add missing builders: LogicGate, OneWay, LogicCable, Switch
 - add logic gates that treat integer messages as either ON (non-zero) and OFF (zero)
 - expand CPU instruction set and maybe rework the way its implemented (dynamic casts)
+  make instructions a std::variant, that gets matched in special functions like to_string()
+  or execute()
 - fix a bug with CPU changing size
 - some sort of testing framework?
 - class AgentGraph type? an Agent would be a user controlled (via lisp) element of the graph

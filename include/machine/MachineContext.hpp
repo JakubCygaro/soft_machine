@@ -389,6 +389,37 @@ public:
         }
     };
     Sleep sleep(shed::duration_t);
+    struct Sync {
+        friend class MachineContext;
+        shd* m_s { };
+        std::uint32_t m_sender { };
+        std::coroutine_handle<> m_co;
+
+    private:
+        inline Sync(shd* s, std::uint32_t snd)
+            : m_s { s }
+            , m_sender { snd }
+        {
+        }
+        inline Sync(const Sync&) = delete;
+        inline Sync& operator=(const Sync&) = delete;
+        inline Sync(Sync&& o) = default;
+        inline Sync& operator=(Sync&& o) = default;
+
+    public:
+        inline void wake()
+        {
+            m_s->pause(m_sender, [this]() { m_co.resume(); });
+        }
+        inline bool await_ready() { return false; }
+        inline void await_suspend(std::coroutine_handle<> h)
+        {
+            m_co = h;
+        }
+        inline void await_resume()
+        {
+        }
+    };
 };
 using Mctx = MachineContext;
 }
