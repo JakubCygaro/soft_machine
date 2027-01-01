@@ -79,6 +79,7 @@ add_library(sf_commons STATIC
     ${CMAKE_SOURCE_DIR}/src/components/LogicGate.cc
     ${CMAKE_SOURCE_DIR}/src/components/LogicGateUtil.cc
     ${CMAKE_SOURCE_DIR}/src/components/LogicCable.cc
+    ${CMAKE_SOURCE_DIR}/src/components/Test.cc
     ${CMAKE_SOURCE_DIR}/src/components/editable.cc
     ${CMAKE_SOURCE_DIR}/src/components/game_graph_elements.cc
     ${CMAKE_SOURCE_DIR}/src/common/ray.cc

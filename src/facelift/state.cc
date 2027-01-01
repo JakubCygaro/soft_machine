@@ -624,6 +624,7 @@ void init(const std::vector<std::string>& args)
         ->get_graph()
         ->get_style_scheme()
         .set_error_port(&lisp_style_error_port);
+    fl_state.graph_scene->set_do_time_poll_always(true);
 
     if (args.size() == 1) {
         auto p = std::string(args[0]);

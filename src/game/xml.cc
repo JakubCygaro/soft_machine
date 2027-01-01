@@ -13,6 +13,7 @@
 #include "components/Passthrough.hpp"
 #include "components/Repeater.hpp"
 #include "components/Switch.hpp"
+#include "components/Test.hpp"
 #include "game/Preamble.hpp"
 #include "game/StylingGraph.hpp"
 #include "game/XmlMarshalling.hpp"
@@ -369,6 +370,28 @@ struct build<components::Display> {
         auto p = mg.create_component<components::Display>(
             display.attrs->name);
         return Result<err_t, components::Display*>::ok(p);
+    }
+};
+template <>
+struct build<components::TestComponent> {
+    Result<err_t, components::TestComponent*>
+    operator()(graph_t& mg, pugi::xml_node& n) const noexcept
+    {
+        struct test_comp_node {
+            struct attrs {
+                std::string name;
+            };
+            game::xml::Attribute<attrs> attrs;
+        };
+        test_comp_node test_comp;
+        if (auto unm = game::xml::unmarshall_node<test_comp_node>(n); unm.iserr()) {
+            return { unm.unwrap_err() };
+        } else {
+            test_comp = unm.unwrap();
+        }
+        auto p = mg.create_component<components::TestComponent>(
+            test_comp.attrs->name);
+        return Result<err_t, components::TestComponent*>::ok(p);
     }
 };
 template <>

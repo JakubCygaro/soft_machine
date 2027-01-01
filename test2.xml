@@ -1,4 +1,10 @@
 <graph>
+    <TestComponent name="TEST" >
+        <style>
+            <abs-pos x="0" y="-600"/>
+            <size width="200" height="200"/>
+        </style>
+    </TestComponent>
     <logicgate name="LGATE0" ltype="And" >
         <style>
             <abs-pos x="0" y="0"/>

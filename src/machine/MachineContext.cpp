@@ -43,4 +43,9 @@ MachineContext::Broadcast MachineContext::broadcast(
 {
     return Broadcast(m_sched, m_id_of_this, rcv, std::move(msg));
 }
+
+MachineContext::Sleep MachineContext::sleep(shed::duration_t d)
+{
+    return Sleep(m_sched, m_id_of_this, d);
+}
 }

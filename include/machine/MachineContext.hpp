@@ -388,6 +388,7 @@ public:
             return m_late;
         }
     };
+    Sleep sleep(shed::duration_t);
 };
 using Mctx = MachineContext;
 }
