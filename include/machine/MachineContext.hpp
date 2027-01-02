@@ -7,11 +7,13 @@
 #include <any>
 #include <coroutine>
 #include <cstdint>
+#include <format>
 #include <stdexcept>
 #include <string>
 #include <utility>
 namespace machine {
 
+class SyncHandle;
 class MachineContext {
     // class Component;
     // class Connection;
@@ -21,6 +23,7 @@ class MachineContext {
         std::derived_from<Component> Comp,
         std::derived_from<Connection> Conn>
     friend class MachineGraph;
+    friend class SyncHandle;
 
 private:
     std::uint32_t m_id_of_this { };
@@ -391,36 +394,100 @@ public:
     Sleep sleep(shed::duration_t);
     struct Sync {
         friend class MachineContext;
+        friend class SyncHandle;
         shd* m_s { };
-        std::uint32_t m_sender { };
+        std::uint32_t m_halted { };
         std::coroutine_handle<> m_co;
+        bool suspended = false;
 
     private:
         inline Sync(shd* s, std::uint32_t snd)
             : m_s { s }
-            , m_sender { snd }
+            , m_halted { snd }
         {
         }
+        // inline Sync() = default;
+        // allow this to be copied but only by trusted friends
         inline Sync(const Sync&) = delete;
         inline Sync& operator=(const Sync&) = delete;
-        inline Sync(Sync&& o) = default;
-        inline Sync& operator=(Sync&& o) = default;
 
     public:
+        inline Sync(MachineContext mctx)
+            : Sync(mctx.m_sched, mctx.m_id_of_this)
+        {
+        }
+        inline Sync(Sync&& o) = default;
+        inline Sync& operator=(Sync&& o) = default;
+        inline bool is_suspended() const
+        {
+            return suspended;
+        }
         inline void wake()
         {
-            m_s->pause(m_sender, [this]() { m_co.resume(); });
+            if (!m_co) {
+                throw std::runtime_error(
+                    std::format("Attempted to call wake() on "
+                                "Sync that has previously been waked "
+                                "or whose coroutine handle was "
+                                "null in an invalid way"));
+            }
+            if (!suspended) {
+                throw std::runtime_error(
+                    std::format("Attempted to call wake() on a Sync whose "
+                                "coroutine is not suspended "));
+            }
+            const auto resume = [co = m_co]() {
+                co.resume();
+            };
+            m_co = nullptr;
+            m_s->pause(m_halted, resume);
         }
+
+    public:
         inline bool await_ready() { return false; }
         inline void await_suspend(std::coroutine_handle<> h)
         {
             m_co = h;
+            suspended = true;
         }
         inline void await_resume()
         {
+            suspended = false;
         }
     };
 };
 using Mctx = MachineContext;
+class SyncHandle {
+private:
+    MachineContext::Sync* sync;
+
+public:
+    SyncHandle(const SyncHandle&) = delete;
+    SyncHandle& operator=(const SyncHandle&) = delete;
+    SyncHandle(SyncHandle&&) = default;
+    SyncHandle& operator=(SyncHandle&&) = default;
+    inline SyncHandle(MachineContext::Sync* s)
+        : sync { s }
+    {
+    }
+    // inline bool is_suspended() const
+    // {
+    //     std::println("SyncHandle is_suspended() -> {}", sync->suspended);
+    //     std::flush(std::cout);
+    //     return sync->suspended;
+    // }
+    inline bool await_ready()
+    {
+        return sync->await_ready();
+    }
+    inline void await_suspend(std::coroutine_handle<> h)
+    {
+        sync->await_suspend(h);
+    }
+    inline void await_resume()
+    {
+        return sync->await_resume();
+    }
+};
 }
 #endif
